@@ -3,6 +3,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { PeopleModule } from './people/people.module.js';
+import { SitesModule } from './sites/sites.module.js';
+import { VisitsModule } from './visits/visits.module.js';
 
 @Module({
   imports: [
@@ -21,7 +24,10 @@ import { AppService } from './app.service.js';
         },
       }),
     }),
-    // PeopleModule, SitesModule, VisitsModule and SearchModule are added as they are built (steps 5-15).
+    PeopleModule,
+    SitesModule,
+    VisitsModule,
+    // SearchModule is added in step 15.
   ],
   controllers: [AppController],
   providers: [AppService],
