@@ -1,0 +1,15 @@
+{
+  "name": "small-web",
+  "private": true,
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "predev": "pnpm --filter @sw/shared build",
+    "dev": "concurrently -n shared,api,web -c gray,magenta,cyan \"pnpm --filter @sw/shared dev\" \"pnpm --filter api start:dev\" \"pnpm --filter web dev\"",
+    "seed": "pnpm --filter api seed",
+    "test": "pnpm -r test",
+    "e2e": "pnpm --filter web e2e"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
