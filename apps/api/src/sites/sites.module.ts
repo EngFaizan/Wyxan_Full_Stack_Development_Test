@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { PeopleModule } from '../people/people.module.js';
 import { Revision, RevisionSchema } from './revision.schema.js';
 import { Site, SiteSchema } from './site.schema.js';
+import { SitesController } from './sites.controller.js';
+import { SitesService } from './sites.service.js';
 
 @Module({
   imports: [
@@ -9,7 +12,10 @@ import { Site, SiteSchema } from './site.schema.js';
       { name: Site.name, schema: SiteSchema },
       { name: Revision.name, schema: RevisionSchema },
     ]),
+    PeopleModule,
   ],
-  exports: [MongooseModule],
+  controllers: [SitesController],
+  providers: [SitesService],
+  exports: [MongooseModule, SitesService],
 })
 export class SitesModule {}

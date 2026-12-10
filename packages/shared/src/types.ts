@@ -2,6 +2,65 @@
 export const PERSON_KINDS = ['reader', 'author', 'both'] as const;
 export type PersonKind = (typeof PERSON_KINDS)[number];
 
+/** Kinds of person allowed to publish. */
+export const PUBLISHER_KINDS: readonly PersonKind[] = ['author', 'both'];
+
 /** How a person arrived at an address. Every arrival is a visit, tagged with one of these. */
 export const VIA = ['typed', 'link', 'back', 'forward', 'history', 'search', 'reload'] as const;
 export type Via = (typeof VIA)[number];
+
+/** Largest page of HTML that can be published, in characters. */
+export const MAX_HTML_LENGTH = 200_000;
+
+// ---- API shapes (JSON over REST), shared by apps/api and apps/web ----
+
+/** GET /people */
+export interface PersonDto {
+  id: string;
+  name: string;
+  kind: PersonKind;
+}
+
+/** GET /sites/:address[?rev=]: a site as one exact revision of it. */
+export interface SiteDto {
+  found: true;
+  address: string;
+  title: string;
+  /** Sanitised on the server; still only ever rendered inside the sandboxed frame. */
+  safeHtml: string;
+  revisionId: string;
+  /** False when ?rev= asked for an older revision than the site's current one. */
+  isCurrent: boolean;
+  author: { id: string; name: string } | null;
+  publishedAt: string;
+}
+
+/** 404 body of GET /sites/:address: nothing lives at that address (or that revision). */
+export interface NotFoundDto {
+  found: false;
+  address: string;
+}
+
+/** POST /sites */
+export interface PublishRequestDto {
+  address: string;
+  authorId: string;
+  html: string;
+}
+
+/** 201 body of POST /sites */
+export interface PublishResultDto {
+  address: string;
+  revisionId: string;
+  title: string;
+  /** True when this publish created the site; false when it added a revision. */
+  created: boolean;
+}
+
+/** GET /sites/:address/revisions/:id/raw: what the author sent next to what is served. */
+export interface RevisionSourceDto {
+  address: string;
+  revisionId: string;
+  rawHtml: string;
+  safeHtml: string;
+}
