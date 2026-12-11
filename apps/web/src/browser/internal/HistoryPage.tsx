@@ -18,10 +18,18 @@ const VIA_LABEL: Record<Via, string> = {
   reload: 'reload',
 };
 
-type Props = { personId: string | null; onOpen: (address: string) => void };
+/** What this entry's History page had loaded, kept so Back shows the same list (and depth). */
+export type SavedHistory = { personId: string; list: ListState };
+
+type Props = {
+  personId: string | null;
+  onOpen: (address: string) => void;
+  saved?: SavedHistory;
+  onSave?: (s: SavedHistory) => void;
+};
 
 /** about:history: one person's visits, newest first, grouped by day, loaded as you scroll. */
-export function HistoryPage({ personId, onOpen }: Props) {
+export function HistoryPage({ personId, onOpen, saved, onSave }: Props) {
   if (!personId) {
     return (
       <section className="mx-auto max-w-2xl p-10">
@@ -31,7 +39,15 @@ export function HistoryPage({ personId, onOpen }: Props) {
     );
   }
   // key: switching person starts a fresh list
-  return <HistoryList key={personId} personId={personId} onOpen={onOpen} />;
+  return (
+    <HistoryList
+      key={personId}
+      personId={personId}
+      onOpen={onOpen}
+      saved={saved?.personId === personId && saved.list.status !== 'loading' ? saved.list : undefined}
+      onSave={(list) => onSave?.({ personId, list })}
+    />
+  );
 }
 
 type ListState = {
@@ -40,8 +56,19 @@ type ListState = {
   status: 'loading' | 'idle' | 'error' | 'end';
 };
 
-function HistoryList({ personId, onOpen }: { personId: string; onOpen: (address: string) => void }) {
-  const [state, setState] = useState<ListState>({ items: [], nextBefore: null, status: 'loading' });
+function HistoryList({
+  personId,
+  onOpen,
+  saved,
+  onSave,
+}: {
+  personId: string;
+  onOpen: (address: string) => void;
+  saved?: ListState;
+  onSave: (list: ListState) => void;
+}) {
+  const [state, setState] = useState<ListState>(saved ?? { items: [], nextBefore: null, status: 'loading' });
+  const restored = useRef(!!saved);
   const inFlight = useRef<AbortController | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
 
@@ -69,9 +96,18 @@ function HistoryList({ personId, onOpen }: { personId: string; onOpen: (address:
     [personId],
   );
 
-  // First page, and stop any request when leaving.
+  // Keep what is loaded for this entry, so going back shows exactly this list.
+  const save = useRef(onSave);
   useEffect(() => {
-    load(null);
+    save.current = onSave;
+  });
+  useEffect(() => {
+    save.current(state);
+  }, [state]);
+
+  // First page (unless we came back to a list already loaded), and stop any request when leaving.
+  useEffect(() => {
+    if (!restored.current) load(null);
     return () => {
       inFlight.current?.abort();
       inFlight.current = null;

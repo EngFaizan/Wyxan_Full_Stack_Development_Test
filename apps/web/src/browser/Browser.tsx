@@ -27,12 +27,22 @@ export function Browser() {
       <main className="flex-1 bg-white" aria-busy={view.status === 'loading'}>
         {view.status === 'internal' && (
           <InternalPage
-            key={entry.key}
+            key={b.renderKey}
             address={view.address}
             personId={b.personId}
             onGo={typed}
             onOpenFromHistory={(address) => b.go(address, 'history')}
+            saved={b.pageState.get(entry.key)}
+            onSave={(state) => b.pageState.set(entry.key, state)}
           />
+        )}
+        {view.status === 'shown' && !view.site.isCurrent && (
+          <p role="note" className="flex items-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+            <span>This is the version you left. The author has published a newer one since.</span>
+            <button type="button" onClick={b.reload} className="underline">
+              Show the latest
+            </button>
+          </p>
         )}
         {view.status === 'shown' && (
           <PageFrame

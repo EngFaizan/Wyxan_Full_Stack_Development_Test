@@ -6,6 +6,7 @@ import { fetchSite, recordVisit } from './api';
 import { usePersonId } from './personStore';
 import { canBack, canForward, current, reduce, type Entry } from './session';
 import { loadSession, mirrorAddress, saveSession } from './storage';
+import { useScrollRestore } from './useScrollRestore';
 
 /** What one entry loaded: kept per entry key, so going back is instant and exact. */
 export type Payload = SiteDto | NotFoundDto | { found: 'error'; address: string };
@@ -49,6 +50,13 @@ function viewOf(entry: Entry, payload: Payload | undefined): View {
  * once its page has settled (shown or not found), with the revision shown.
  * Internal about: pages are the browser's own and are not visits. Switching
  * person keeps this tab's back/forward; history and logging follow the person.
+ *
+ * Restore on return ("a page gone back to is the page that was left"):
+ * - same version: the entry pins its revision; the cache, or ?rev=, serves it
+ * - same scroll: saved when leaving (and when the tab is hidden or reloaded),
+ *   restored once the page is tall enough (useScrollRestore)
+ * - same internal state: about: pages keep their state per entry (pageState)
+ * - survives reload: the session is in sessionStorage; pinned revisions refetch
  */
 export function useBrowser() {
   // Browser renders client-only (see app/page.tsx), so storage is readable here.
@@ -60,6 +68,8 @@ export function useBrowser() {
   const latestRequest = useRef(new Map<string, number>()); // entry key -> request id
   const requestSeq = useRef(0);
   const [reloads, setReloads] = useState(0); // forces a refetch even if one is already in flight
+  // Internal pages' own state (e.g. History's loaded list), per entry, so Back shows them as left.
+  const [pageState] = useState(() => new Map<string, unknown>());
   // The tab's first page is an arrival too: a reload if the session was restored, else typed/opened.
   const arrival = useRef<Arrival | null>({
     key: current(start.session)!.key,
@@ -74,6 +84,17 @@ export function useBrowser() {
   useEffect(() => {
     mirrorAddress(entry.address);
   }, [entry.address]);
+
+  // Leaving the tab (reload, close, switching app on mobile) is leaving the page too: save its scroll.
+  const sessionRef = useRef(session);
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+  useEffect(() => {
+    const onHide = () => saveSession(reduce(sessionRef.current, { type: 'saveScroll', y: Math.round(window.scrollY) }));
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, []);
 
   const store = useCallback((key: string, payload: Payload | null) => {
     setPages((prev) => {
@@ -113,6 +134,7 @@ export function useBrowser() {
   /** Reload: let go of the pin and the stored page, fetch the latest. */
   const reloadEntry = (k: string) => {
     arrival.current = { key: k, via: 'reload', from: null };
+    pageState.delete(k);
     latestRequest.current.delete(k);
     dispatch({ type: 'unpin', key: k });
     store(k, null);
@@ -140,10 +162,8 @@ export function useBrowser() {
   };
   const reload = () => reloadEntry(entry.key);
 
-  // A new entry starts at the top (restoring the saved scroll is step 14).
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [entry.key]);
+  // A new entry starts at the top; one gone back to returns to where it was left.
+  useScrollRestore(entry.key, entry.scrollY);
 
   // Log the arrival once the current entry has settled, for whoever is browsing now.
   const view = viewOf(entry, pages.get(entry.key));
@@ -163,6 +183,9 @@ export function useBrowser() {
 
   return {
     personId,
+    pageState,
+    /** Changes when the current entry is reloaded, so internal pages start over. */
+    renderKey: `${entry.key}:${reloads}`,
     session,
     entry,
     view,

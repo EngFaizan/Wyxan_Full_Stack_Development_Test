@@ -1,7 +1,7 @@
 'use client';
 
 import { internalParam, interpret } from '@sw/shared';
-import { HistoryPage } from './HistoryPage';
+import { HistoryPage, type SavedHistory } from './HistoryPage';
 import { NotFound } from './NotFound';
 
 type Props = {
@@ -9,12 +9,15 @@ type Props = {
   personId: string | null;
   onGo: (address: string) => void; // as if typed
   onOpenFromHistory: (address: string) => void;
+  /** This entry's own saved state, if it has any. */
+  saved: unknown;
+  onSave: (state: unknown) => void;
 };
 
 const START_POINTS = ['tidepool.zz', 'nightmarket.zz', 'starcharts.zz', 'trapdoor.zz'];
 
 /** The browser's own pages, all under about:. They live in back/forward like any site. */
-export function InternalPage({ address, personId, onGo, onOpenFromHistory }: Props) {
+export function InternalPage({ address, personId, onGo, onOpenFromHistory, saved, onSave }: Props) {
   if (interpret(address).kind === 'not-found') return <NotFound address={address} onGo={onGo} />;
   const page = address.split('?')[0];
 
@@ -40,7 +43,14 @@ export function InternalPage({ address, personId, onGo, onOpenFromHistory }: Pro
         </section>
       );
     case 'about:history':
-      return <HistoryPage personId={personId} onOpen={onOpenFromHistory} />;
+      return (
+        <HistoryPage
+          personId={personId}
+          onOpen={onOpenFromHistory}
+          saved={saved as SavedHistory | undefined}
+          onSave={onSave}
+        />
+      );
     case 'about:search':
       return (
         <Placeholder
