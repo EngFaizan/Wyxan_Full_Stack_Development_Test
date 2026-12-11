@@ -8,6 +8,8 @@
  * - back/forward move the index and never change the entries.
  * - each entry pins the revision it first showed, so going back shows the
  *   page that was left, even if the author has published since.
+ * - reload is the one way to let go of a pin: it unpins the entry, the page is
+ *   fetched fresh, and the entry pins whatever that shows.
  */
 
 export type Entry = {
@@ -25,7 +27,8 @@ export type Action =
   | { type: 'forward' }
   | { type: 'go'; delta: number }
   | { type: 'saveScroll'; y: number }
-  | { type: 'pinRevision'; key: string; revisionId: string };
+  | { type: 'pinRevision'; key: string; revisionId: string }
+  | { type: 'unpin'; key: string };
 
 export function initialSession(key: string, address = 'about:blank'): Session {
   return { entries: [{ key, address, scrollY: 0 }], index: 0 };
@@ -62,6 +65,18 @@ export function reduce(s: Session, a: Action): Session {
       return {
         ...s,
         entries: s.entries.map((e) => (e.key === a.key && !e.revisionId ? { ...e, revisionId: a.revisionId } : e)),
+      };
+    }
+    case 'unpin': {
+      if (!s.entries.some((e) => e.key === a.key && e.revisionId)) return s;
+      return {
+        ...s,
+        entries: s.entries.map((e) => {
+          if (e.key !== a.key) return e;
+          const unpinned = { ...e };
+          delete unpinned.revisionId;
+          return unpinned;
+        }),
       };
     }
   }

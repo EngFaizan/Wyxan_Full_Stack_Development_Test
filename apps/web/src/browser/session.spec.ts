@@ -142,6 +142,24 @@ describe('session reducer', () => {
     expect(s.entries.some((e) => e.key === dKey)).toBe(false);
   });
 
+  it('unpin (reload) clears only that entry, after which a new pin is taken', () => {
+    let s = abcd();
+    const [c, d] = [s.entries[3].key, s.entries[4].key];
+    s = run(s, { type: 'pinRevision', key: c, revisionId: 'c1' }, { type: 'pinRevision', key: d, revisionId: 'd1' });
+    s = reduce(s, { type: 'unpin', key: d });
+    expect(s.entries[4].revisionId).toBeUndefined();
+    expect('revisionId' in s.entries[4]).toBe(false);
+    expect(s.entries[3].revisionId).toBe('c1');
+    s = reduce(s, { type: 'pinRevision', key: d, revisionId: 'd2' });
+    expect(s.entries[4].revisionId).toBe('d2');
+  });
+
+  it('unpin of an unpinned or unknown entry does nothing', () => {
+    const s = abcd();
+    expect(reduce(s, { type: 'unpin', key: current(s)!.key })).toBe(s);
+    expect(reduce(s, { type: 'unpin', key: 'gone' })).toBe(s);
+  });
+
   it('does not mutate the session it is given', () => {
     const s = abcd();
     const snapshot = structuredClone(s);

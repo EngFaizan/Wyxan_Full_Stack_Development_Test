@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpret, isValidAddress, normalizeAddress, searchAddress } from './address.js';
+import { internalParam, interpret, isValidAddress, normalizeAddress, publishAddress, searchAddress } from './address.js';
 
 describe('normalizeAddress', () => {
   it('trims, lowercases and drops a trailing slash', () => {
@@ -87,6 +87,28 @@ describe('interpret', () => {
       kind: 'address',
       address: searchAddress('%E0%A4%A'),
     });
+  });
+
+  it('keeps a valid prefilled address on about:publish and drops an invalid one', () => {
+    expect(interpret('about:publish?address=OldMill.zz')).toEqual({
+      kind: 'address',
+      address: 'about:publish?address=oldmill.zz',
+    });
+    expect(interpret('about:publish?address=not%20a%20site')).toEqual({ kind: 'address', address: 'about:publish' });
+    expect(interpret('about:publish?x=1')).toEqual({ kind: 'address', address: 'about:publish' });
+  });
+
+  it('reads parameters of internal addresses', () => {
+    expect(internalParam('about:search?q=tide%20pools', 'q')).toBe('tide pools');
+    expect(internalParam('about:publish?address=oldmill.zz', 'address')).toBe('oldmill.zz');
+    expect(internalParam('about:search', 'q')).toBe('');
+    expect(internalParam('about:search?q=a&q=b', 'q')).toBe('a');
+  });
+
+  it('builds the publish address', () => {
+    expect(publishAddress('OldMill.zz')).toBe('about:publish?address=oldmill.zz');
+    expect(publishAddress('nope')).toBe('about:publish');
+    expect(publishAddress()).toBe('about:publish');
   });
 
   it('sends any other about: address to not-found', () => {

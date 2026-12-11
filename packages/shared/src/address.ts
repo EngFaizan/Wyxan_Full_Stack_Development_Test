@@ -36,11 +36,17 @@ export function searchAddress(q: string): string {
   return t ? `about:search?q=${encodeURIComponent(t)}` : 'about:search';
 }
 
-/** Reads the q parameter of an about:search query string ("q=a+b" -> "a b"). */
-function readQuery(query: string): string {
+/** The address of the publish page, prefilled with a site address when it is a valid one. */
+export function publishAddress(address?: string): string {
+  const a = address ? normalizeAddress(address) : null;
+  return a ? `about:publish?address=${a}` : 'about:publish';
+}
+
+/** Reads one parameter of a query string ("q=a+b" -> "a b"); '' when absent. */
+function readQuery(query: string, name: string): string {
   for (const pair of query.split('&')) {
     const [key, value = ''] = pair.split('=');
-    if (key !== 'q') continue;
+    if (key !== name) continue;
     const spaced = value.replace(/\+/g, ' ');
     try {
       return decodeURIComponent(spaced).trim();
@@ -57,6 +63,15 @@ export type Intent =
   | { kind: 'search'; q: string } // not an address: search for it
   | { kind: 'not-found'; address: string }; // an about: page that does not exist
 
+/**
+ * The value of one parameter of an internal address:
+ * internalParam('about:search?q=tide%20pools', 'q') === 'tide pools'.
+ */
+export function internalParam(address: string, name: string): string {
+  const i = address.indexOf('?');
+  return i < 0 ? '' : readQuery(address.slice(i + 1), name);
+}
+
 export function interpret(input: string): Intent {
   const raw = input.trim();
 
@@ -65,7 +80,10 @@ export function interpret(input: string): Intent {
     const name = page.toLowerCase();
     const query = rest.join('?');
     if (name === 'about:search') {
-      return { kind: 'address', address: searchAddress(readQuery(query)) };
+      return { kind: 'address', address: searchAddress(readQuery(query, 'q')) };
+    }
+    if (name === 'about:publish') {
+      return { kind: 'address', address: publishAddress(readQuery(query, 'address')) };
     }
     if ((INTERNAL_PAGES as readonly string[]).includes(name) && query === '') {
       return { kind: 'address', address: name };
