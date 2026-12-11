@@ -25,7 +25,15 @@ export function Browser() {
         onGo={typed}
       />
       <main className="flex-1 bg-white" aria-busy={view.status === 'loading'}>
-        {view.status === 'internal' && <InternalPage key={entry.key} address={view.address} onGo={typed} />}
+        {view.status === 'internal' && (
+          <InternalPage
+            key={entry.key}
+            address={view.address}
+            personId={b.personId}
+            onGo={typed}
+            onOpenFromHistory={(address) => b.go(address, 'history')}
+          />
+        )}
         {view.status === 'shown' && (
           <PageFrame
             key={entry.key}

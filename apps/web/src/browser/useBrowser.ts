@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { isInternalAddress, type NotFoundDto, type SiteDto, type Via } from '@sw/shared';
-import { fetchSite } from './api';
+import { fetchSite, recordVisit } from './api';
+import { usePersonId } from './personStore';
 import { canBack, canForward, current, reduce, type Entry } from './session';
 import { loadSession, mirrorAddress, saveSession } from './storage';
 
@@ -17,6 +18,12 @@ export type View =
   | { status: 'error'; address: string };
 
 const newKey = () => crypto.randomUUID();
+
+/** An arrival waiting to be logged as a visit once its page has loaded. */
+type Arrival = { key: string; via: Via; from: string | null };
+
+/** Where an arrival came from: the page being left (a blank tab is nowhere). */
+const fromOf = (e: Entry | undefined) => (e && e.address !== 'about:blank' ? e.address : null);
 const MAX_CACHED = 100;
 
 function viewOf(entry: Entry, payload: Payload | undefined): View {
@@ -36,16 +43,29 @@ function viewOf(entry: Entry, payload: Payload | undefined): View {
  * CURRENT entry's key. A slow answer for a page already left just fills the
  * cache for that entry (useful if we go back to it) and is never shown in the
  * wrong place. A second fetch for the same entry (reload) supersedes the first.
+ *
+ * Visits: every arrival (typed, link, back, forward, history, search, reload)
+ * is remembered with how it happened, and logged for the person browsing
+ * once its page has settled (shown or not found), with the revision shown.
+ * Internal about: pages are the browser's own and are not visits. Switching
+ * person keeps this tab's back/forward; history and logging follow the person.
  */
 export function useBrowser() {
   // Browser renders client-only (see app/page.tsx), so storage is readable here.
-  const [session, dispatch] = useReducer(reduce, undefined, () => loadSession(newKey));
+  const [start] = useState(() => loadSession(newKey));
+  const [session, dispatch] = useReducer(reduce, start.session);
+  const personId = usePersonId();
   const entry = current(session)!;
   const [pages, setPages] = useState<ReadonlyMap<string, Payload>>(() => new Map());
   const latestRequest = useRef(new Map<string, number>()); // entry key -> request id
   const requestSeq = useRef(0);
   const [reloads, setReloads] = useState(0); // forces a refetch even if one is already in flight
-  const pendingVia = useRef<Via>('typed'); // how we arrived at the current entry (visits, step 13)
+  // The tab's first page is an arrival too: a reload if the session was restored, else typed/opened.
+  const arrival = useRef<Arrival | null>({
+    key: current(start.session)!.key,
+    via: start.restored ? 'reload' : 'typed',
+    from: null,
+  });
 
   // Persist the session and mirror the address on every change.
   useEffect(() => {
@@ -92,7 +112,7 @@ export function useBrowser() {
 
   /** Reload: let go of the pin and the stored page, fetch the latest. */
   const reloadEntry = (k: string) => {
-    pendingVia.current = 'reload';
+    arrival.current = { key: k, via: 'reload', from: null };
     latestRequest.current.delete(k);
     dispatch({ type: 'unpin', key: k });
     store(k, null);
@@ -102,19 +122,20 @@ export function useBrowser() {
   const go = (target: string, via: Via) => {
     if (target === entry.address) return reloadEntry(entry.key); // same address = reload
     leave();
-    pendingVia.current = via;
-    dispatch({ type: 'navigate', address: target, key: newKey() });
+    const nextKey = newKey();
+    arrival.current = { key: nextKey, via, from: fromOf(entry) };
+    dispatch({ type: 'navigate', address: target, key: nextKey });
   };
   const back = () => {
     if (!canBack(session)) return;
     leave();
-    pendingVia.current = 'back';
+    arrival.current = { key: session.entries[session.index - 1].key, via: 'back', from: fromOf(entry) };
     dispatch({ type: 'back' });
   };
   const forward = () => {
     if (!canForward(session)) return;
     leave();
-    pendingVia.current = 'forward';
+    arrival.current = { key: session.entries[session.index + 1].key, via: 'forward', from: fromOf(entry) };
     dispatch({ type: 'forward' });
   };
   const reload = () => reloadEntry(entry.key);
@@ -124,16 +145,32 @@ export function useBrowser() {
     window.scrollTo(0, 0);
   }, [entry.key]);
 
+  // Log the arrival once the current entry has settled, for whoever is browsing now.
+  const view = viewOf(entry, pages.get(entry.key));
+  const settled = view.status === 'shown' || view.status === 'not-found';
+  const shownRevision = view.status === 'shown' ? view.site.revisionId : null;
+  useEffect(() => {
+    const a = arrival.current;
+    if (!a || a.key !== key || !personId) return;
+    if (isInternalAddress(address)) {
+      arrival.current = null; // the browser's own pages are not visits
+      return;
+    }
+    if (!settled) return; // still loading, or failed: wait (a retry will settle it)
+    arrival.current = null;
+    recordVisit({ personId, address, via: a.via, fromAddress: a.from, revisionId: shownRevision });
+  }, [key, address, personId, settled, shownRevision]);
+
   return {
+    personId,
     session,
     entry,
-    view: viewOf(entry, pages.get(entry.key)),
+    view,
     canBack: canBack(session),
     canForward: canForward(session),
     go,
     back,
     forward,
     reload,
-    pendingVia,
   };
 }

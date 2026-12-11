@@ -1,4 +1,4 @@
-import type { NotFoundDto, PersonDto, SiteDto } from '@sw/shared';
+import type { HistoryPageDto, NotFoundDto, PersonDto, SiteDto, VisitRequestDto } from '@sw/shared';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -21,4 +21,19 @@ export async function fetchSite(
   if (res.status === 404) return { found: false, address };
   if (!res.ok) throw new Error(`site ${address} failed: ${res.status}`);
   return (await res.json()) as SiteDto;
+}
+
+/** Records an arrival. Fire and forget: a lost visit must never break browsing. */
+export function recordVisit(visit: VisitRequestDto): void {
+  fetch(`${API_URL}/visits`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(visit),
+    keepalive: true, // still sent if the tab is closing
+  }).catch(() => {});
+}
+
+export function fetchHistory(personId: string, before: string | null, limit: number, signal?: AbortSignal) {
+  const q = new URLSearchParams({ limit: String(limit), ...(before ? { before } : {}) });
+  return getJson<HistoryPageDto>(`/people/${encodeURIComponent(personId)}/history?${q}`, signal);
 }

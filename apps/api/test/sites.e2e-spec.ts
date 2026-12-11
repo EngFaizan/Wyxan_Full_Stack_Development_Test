@@ -176,7 +176,7 @@ describe('POST /sites refusals', () => {
       publish({ address: 'race.zz', authorId: ADA, html: '<p>ada</p>' }),
       publish({ address: 'race.zz', authorId: BEN, html: '<p>ben</p>' }),
     ]);
-    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    expect([a.status, b.status].sort((x, y) => x - y)).toEqual([201, 409]);
     expect(await db.collection('sites').countDocuments({ address: 'race.zz' })).toBe(1);
     expect(await db.collection('revisions').countDocuments({ title: 'race.zz' })).toBe(1);
   });

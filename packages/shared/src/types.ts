@@ -64,3 +64,39 @@ export interface RevisionSourceDto {
   rawHtml: string;
   safeHtml: string;
 }
+
+/** POST /visits: "this person just arrived here, this way". The server adds the rest. */
+export interface VisitRequestDto {
+  personId: string;
+  address: string;
+  via: Via;
+  /** Where they came from: the previous page in the tab, if any. */
+  fromAddress?: string | null;
+  /** The revision the browser showed (a pinned one when going back). */
+  revisionId?: string | null;
+}
+
+/** 201 body of POST /visits */
+export interface VisitResultDto {
+  id: string;
+  address: string;
+  found: boolean;
+  at: string;
+}
+
+/** One line of GET /people/:id/history */
+export interface HistoryItemDto {
+  id: string;
+  address: string;
+  /** The title of the revision that was shown; null when nothing was there. */
+  title: string | null;
+  via: Via;
+  at: string;
+  found: boolean;
+}
+
+/** GET /people/:id/history?before=&limit=: newest first; pass nextBefore to get the next page. */
+export interface HistoryPageDto {
+  items: HistoryItemDto[];
+  nextBefore: string | null;
+}

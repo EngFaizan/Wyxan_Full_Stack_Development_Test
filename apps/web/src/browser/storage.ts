@@ -69,7 +69,8 @@ export function startSession(stored: Session | null, at: string | null, newKey: 
   return target ? initialSession(newKey(), target) : initialSession(newKey());
 }
 
-export function loadSession(newKey: () => string): Session {
+/** The tab's session, and whether it was restored as it was (a reload) rather than started or extended. */
+export function loadSession(newKey: () => string): { session: Session; restored: boolean } {
   let stored: Session | null = null;
   try {
     stored = parseSession(window.sessionStorage.getItem(KEY));
@@ -77,7 +78,8 @@ export function loadSession(newKey: () => string): Session {
     // storage disabled: start fresh
   }
   const at = new URLSearchParams(window.location.search).get('at');
-  return startSession(stored, at, newKey);
+  const session = startSession(stored, at, newKey);
+  return { session, restored: session === stored };
 }
 
 export function saveSession(s: Session): void {

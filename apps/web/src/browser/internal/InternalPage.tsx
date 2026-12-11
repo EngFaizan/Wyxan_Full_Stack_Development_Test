@@ -1,14 +1,20 @@
 'use client';
 
 import { internalParam, interpret } from '@sw/shared';
+import { HistoryPage } from './HistoryPage';
 import { NotFound } from './NotFound';
 
-type Props = { address: string; onGo: (address: string) => void };
+type Props = {
+  address: string;
+  personId: string | null;
+  onGo: (address: string) => void; // as if typed
+  onOpenFromHistory: (address: string) => void;
+};
 
 const START_POINTS = ['tidepool.zz', 'nightmarket.zz', 'starcharts.zz', 'trapdoor.zz'];
 
 /** The browser's own pages, all under about:. They live in back/forward like any site. */
-export function InternalPage({ address, onGo }: Props) {
+export function InternalPage({ address, personId, onGo, onOpenFromHistory }: Props) {
   if (interpret(address).kind === 'not-found') return <NotFound address={address} onGo={onGo} />;
   const page = address.split('?')[0];
 
@@ -34,7 +40,7 @@ export function InternalPage({ address, onGo }: Props) {
         </section>
       );
     case 'about:history':
-      return <Placeholder title="History" note="Your visits, newest first, arrive in step 13." />;
+      return <HistoryPage personId={personId} onOpen={onOpenFromHistory} />;
     case 'about:search':
       return (
         <Placeholder

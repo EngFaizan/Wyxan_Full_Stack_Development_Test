@@ -42,5 +42,6 @@ export class Visit {
 export type VisitDocument = HydratedDocument<Visit>;
 export const VisitSchema = SchemaFactory.createForClass(Visit);
 
-// One person's history, newest first; also serves lookups by personId alone.
-VisitSchema.index({ personId: 1, at: -1 });
+// One person's history, newest first, ties broken by _id (the history cursor);
+// also serves lookups by personId alone.
+VisitSchema.index({ personId: 1, at: -1, _id: -1 });
