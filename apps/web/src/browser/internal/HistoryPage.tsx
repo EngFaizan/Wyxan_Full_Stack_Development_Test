@@ -136,7 +136,7 @@ function HistoryList({
       )}
       {days.map((d) => (
         <div key={d.day} className="mt-8">
-          <h2 className="sticky top-0 border-b border-zinc-200 bg-white/95 py-2 text-sm font-semibold text-zinc-500">
+          <h2 className="sticky top-12 border-b border-zinc-200 bg-white/95 py-2 text-sm font-semibold text-zinc-500">
             {d.label}
           </h2>
           <ol>

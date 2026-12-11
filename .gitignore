@@ -1,6 +1,8 @@
 node_modules/
 .next/
 dist/
+dist-e2e/
+.next-e2e/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
@@ -12,6 +14,8 @@ next-env.d.ts
 
 /apps/web/test-results/
 /apps/web/playwright-report/
+/apps/web/blob-report/
+/apps/web/playwright/.cache/
 
 .DS_Store
 Thumbs.db

@@ -1,9 +1,14 @@
 /**
  * pnpm seed: writes the seeded web into the database in MONGO_URL.
  * Safe to run again at any time; see seed().
+ *
+ * --fresh empties the database first, for the browser tests' own database
+ * only: it refuses unless the database name ends in _e2e (or is a throwaway
+ * test database), so it can never wipe the real one.
  */
 import { NestFactory } from '@nestjs/core';
-import { getModelToken } from '@nestjs/mongoose';
+import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
+import type { Connection } from 'mongoose';
 import { AppModule } from '../app.module.js';
 import { Person } from '../people/person.schema.js';
 import { Revision } from '../sites/revision.schema.js';
@@ -14,6 +19,14 @@ import { BASE } from './seed.data.js';
 
 const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
 try {
+  if (process.argv.includes('--fresh')) {
+    const db = app.get<Connection>(getConnectionToken());
+    if (!/_e2e$/.test(db.name) && !db.name.startsWith('smallweb_test_')) {
+      throw new Error(`--fresh refuses to empty "${db.name}": only a database ending in _e2e can be emptied`);
+    }
+    await db.dropDatabase();
+    console.log(`Emptied ${db.name}.`);
+  }
   const summary = await seed({
     people: app.get(getModelToken(Person.name)),
     sites: app.get(getModelToken(Site.name)),

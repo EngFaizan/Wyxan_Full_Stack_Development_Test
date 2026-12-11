@@ -85,13 +85,23 @@ export function useBrowser() {
     mirrorAddress(entry.address);
   }, [entry.address]);
 
+  // A new entry starts at the top; one gone back to returns to where it was left.
+  const restoring = useScrollRestore(entry.key, entry.scrollY);
+  /** Where the current page is being left: its saved spot if we have not finished getting back there. */
+  const leftAt = (savedY: number) => (restoring.current ? savedY : Math.round(window.scrollY));
+
   // Leaving the tab (reload, close, switching app on mobile) is leaving the page too: save its scroll.
   const sessionRef = useRef(session);
+  const leftAtRef = useRef(leftAt);
   useEffect(() => {
     sessionRef.current = session;
-  }, [session]);
+    leftAtRef.current = leftAt;
+  });
   useEffect(() => {
-    const onHide = () => saveSession(reduce(sessionRef.current, { type: 'saveScroll', y: Math.round(window.scrollY) }));
+    const onHide = () => {
+      const s = sessionRef.current;
+      saveSession(reduce(s, { type: 'saveScroll', y: leftAtRef.current(current(s)!.scrollY) }));
+    };
     window.addEventListener('pagehide', onHide);
     return () => window.removeEventListener('pagehide', onHide);
   }, []);
@@ -129,7 +139,7 @@ export function useBrowser() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needsFetch, key, address, store, reloads]);
 
-  const leave = () => dispatch({ type: 'saveScroll', y: Math.round(window.scrollY) });
+  const leave = () => dispatch({ type: 'saveScroll', y: leftAt(entry.scrollY) });
 
   /** Reload: let go of the pin and the stored page, fetch the latest. */
   const reloadEntry = (k: string) => {
@@ -162,8 +172,6 @@ export function useBrowser() {
   };
   const reload = () => reloadEntry(entry.key);
 
-  // A new entry starts at the top; one gone back to returns to where it was left.
-  useScrollRestore(entry.key, entry.scrollY);
 
   // Log the arrival once the current entry has settled, for whoever is browsing now.
   const view = viewOf(entry, pages.get(entry.key));

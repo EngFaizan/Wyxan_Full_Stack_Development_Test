@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 const GIVE_UP_AFTER_MS = 5000;
 
@@ -12,8 +12,13 @@ const GIVE_UP_AFTER_MS = 5000;
  * scrollTo before then clamps short. So we watch the document grow and scroll
  * as far as it allows each time, until `y` is reachable. We stop as soon as
  * the person scrolls or types themselves, and after a few seconds at most.
+ *
+ * Returns whether a restore is still under way: until it finishes, the
+ * window is not yet where the page was left, so leaving now (a link, Back, a
+ * reload) must keep the saved spot rather than save wherever the window is.
  */
-export function useScrollRestore(entryKey: string, y: number) {
+export function useScrollRestore(entryKey: string, y: number): RefObject<boolean> {
+  const pending = useRef(false);
   useEffect(() => {
     // We restore scroll ourselves; the real browser's own restoring would fight us.
     window.history.scrollRestoration = 'manual';
@@ -21,10 +26,12 @@ export function useScrollRestore(entryKey: string, y: number) {
 
   useEffect(() => {
     if (y <= 0) {
+      pending.current = false;
       window.scrollTo(0, 0);
       return;
     }
     let done = false;
+    pending.current = true;
     const attempt = () => {
       if (done) return;
       const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -37,6 +44,7 @@ export function useScrollRestore(entryKey: string, y: number) {
     function finish() {
       if (done) return;
       done = true;
+      pending.current = false;
       ro.disconnect();
       window.clearTimeout(timer);
       for (const ev of ['wheel', 'touchstart', 'keydown'] as const) window.removeEventListener(ev, takeOver);
@@ -47,4 +55,6 @@ export function useScrollRestore(entryKey: string, y: number) {
     return finish;
     // y is where this entry was left; it only changes when we leave it again.
   }, [entryKey, y]);
+
+  return pending;
 }

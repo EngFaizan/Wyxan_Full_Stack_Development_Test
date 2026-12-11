@@ -36,7 +36,8 @@ export function Chrome(props: ChromeProps) {
   }, [canBack, canForward, onBack, onForward]);
 
   return (
-    <header className="flex flex-wrap items-center gap-2 border-b border-zinc-200 bg-zinc-100 px-3 py-2">
+    // Sticky, like any browser's toolbar: it never scrolls away with the page.
+    <header className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-zinc-200 bg-zinc-100 px-3 py-2">
       <PersonPicker />
       <div className="flex items-center gap-1">
         <NavButton label="Back (Alt+Left)" disabled={!canBack} onClick={onBack}>
