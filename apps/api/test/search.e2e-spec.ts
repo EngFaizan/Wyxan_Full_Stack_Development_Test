@@ -7,7 +7,7 @@ import type { Connection } from 'mongoose';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
-import { TEST_DB_PREFIX, testDatabaseUrl } from './test-db.js';
+import { indexesReady, TEST_DB_PREFIX, testDatabaseUrl } from './test-db.js';
 
 let app: INestApplication;
 let db: Connection;
@@ -27,8 +27,8 @@ beforeAll(async () => {
   await app.init();
   db = app.get<Connection>(getConnectionToken());
   if (!db.name.startsWith(TEST_DB_PREFIX)) throw new Error(`refusing to test against database "${db.name}"`);
+  await indexesReady(db);
   await db.collection('people').insertOne({ _id: new db.base.Types.ObjectId(ADA), name: 'Ada', kind: 'author' } as never);
-  await db.model('Site').syncIndexes(); // the text index must exist before $text can run
 
   // "kelp" only ever in body text, more often on some pages than others.
   await publish('reef.zz', '<title>The Reef</title><p>Kelp sways. The kelp is thick here, and kelp feeds the urchins.</p>');

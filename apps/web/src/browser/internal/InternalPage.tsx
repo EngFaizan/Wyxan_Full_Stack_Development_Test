@@ -4,6 +4,7 @@ import { internalParam, interpret, type Via } from '@sw/shared';
 import { HistoryPage, type SavedHistory } from './HistoryPage';
 import { SearchPage, type SavedSearch } from './SearchPage';
 import { NotFound } from './NotFound';
+import { PublishPage, type SavedPublish } from './PublishPage';
 
 type Props = {
   address: string;
@@ -65,9 +66,12 @@ export function InternalPage({ address, personId, onGo, onOpen, saved, onSave }:
       );
     case 'about:publish':
       return (
-        <Placeholder
-          title="Publish"
-          note={`The publish form${internalParam(address, 'address') ? ` for ${internalParam(address, 'address')}` : ''} arrives in step 16.`}
+        <PublishPage
+          initialAddress={internalParam(address, 'address')}
+          personId={personId}
+          onPublished={onGo}
+          saved={saved as SavedPublish | undefined}
+          onSave={onSave}
         />
       );
     default:
@@ -75,11 +79,3 @@ export function InternalPage({ address, personId, onGo, onOpen, saved, onSave }:
   }
 }
 
-function Placeholder({ title, note }: { title: string; note: string }) {
-  return (
-    <section className="mx-auto max-w-xl p-10">
-      <h1 className="text-2xl font-semibold text-zinc-800">{title}</h1>
-      <p className="mt-3 text-zinc-500">{note}</p>
-    </section>
-  );
-}

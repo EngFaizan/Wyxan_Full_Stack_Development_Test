@@ -7,7 +7,7 @@ import type { Connection } from 'mongoose';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
-import { TEST_DB_PREFIX, testDatabaseUrl } from './test-db.js';
+import { indexesReady, TEST_DB_PREFIX, testDatabaseUrl } from './test-db.js';
 
 let app: INestApplication;
 let db: Connection;
@@ -34,6 +34,7 @@ beforeAll(async () => {
 
   db = app.get<Connection>(getConnectionToken());
   if (!db.name.startsWith(TEST_DB_PREFIX)) throw new Error(`refusing to test against database "${db.name}"`);
+  await indexesReady(db);
   const oid = (hex: string) => new db.base.Types.ObjectId(hex);
   await db.collection('people').insertMany([
     { _id: oid(ADA), name: 'Ada', kind: 'author' },

@@ -9,7 +9,7 @@ import { seed, type SeedModels } from '../src/seed/seed.js';
 import { Revision } from '../src/sites/revision.schema.js';
 import { Site } from '../src/sites/site.schema.js';
 import { Visit } from '../src/visits/visit.schema.js';
-import { TEST_DB_PREFIX, testDatabaseUrl } from './test-db.js';
+import { indexesReady, TEST_DB_PREFIX, testDatabaseUrl } from './test-db.js';
 
 let app: INestApplicationContext;
 let db: Connection;
@@ -20,6 +20,7 @@ beforeAll(async () => {
   app = await NestFactory.createApplicationContext(AppModule, { logger: false });
   db = app.get<Connection>(getConnectionToken());
   if (!db.name.startsWith(TEST_DB_PREFIX)) throw new Error(`refusing to test against database "${db.name}"`);
+  await indexesReady(db);
   models = {
     people: app.get(getModelToken(Person.name)),
     sites: app.get(getModelToken(Site.name)),

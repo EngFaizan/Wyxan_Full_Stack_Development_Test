@@ -29,3 +29,14 @@ function assertReachable(host: string, port: number): Promise<void> {
     socket.once('error', fail);
   });
 }
+
+/**
+ * Waits until every model's indexes exist. Mongoose builds them in the
+ * background when the app starts; a test that runs first can miss the unique
+ * address index or the text index, and a build still running when the test
+ * drops its database recreates a collection after the drop. Call this right
+ * after app.init().
+ */
+export async function indexesReady(db: { models: Record<string, { init(): Promise<unknown> }> }): Promise<void> {
+  await Promise.all(Object.values(db.models).map((m) => m.init()));
+}
