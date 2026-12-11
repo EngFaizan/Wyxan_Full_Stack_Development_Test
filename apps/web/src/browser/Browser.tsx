@@ -31,7 +31,7 @@ export function Browser() {
             address={view.address}
             personId={b.personId}
             onGo={typed}
-            onOpenFromHistory={(address) => b.go(address, 'history')}
+            onOpen={(address, via) => b.go(address, via)}
             saved={b.pageState.get(entry.key)}
             onSave={(state) => b.pageState.set(entry.key, state)}
           />

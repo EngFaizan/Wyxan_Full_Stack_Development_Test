@@ -1,4 +1,4 @@
-import type { HistoryPageDto, NotFoundDto, PersonDto, SiteDto, VisitRequestDto } from '@sw/shared';
+import type { HistoryPageDto, NotFoundDto, PersonDto, SearchResultsDto, SiteDto, VisitRequestDto } from '@sw/shared';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -36,4 +36,8 @@ export function recordVisit(visit: VisitRequestDto): void {
 export function fetchHistory(personId: string, before: string | null, limit: number, signal?: AbortSignal) {
   const q = new URLSearchParams({ limit: String(limit), ...(before ? { before } : {}) });
   return getJson<HistoryPageDto>(`/people/${encodeURIComponent(personId)}/history?${q}`, signal);
+}
+
+export function fetchSearch(q: string, page: number, signal?: AbortSignal) {
+  return getJson<SearchResultsDto>(`/search?${new URLSearchParams({ q, page: String(page) })}`, signal);
 }

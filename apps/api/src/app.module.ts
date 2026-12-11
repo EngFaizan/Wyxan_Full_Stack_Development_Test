@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PeopleModule } from './people/people.module.js';
 import { SitesModule } from './sites/sites.module.js';
+import { SearchModule } from './search/search.module.js';
 import { VisitsModule } from './visits/visits.module.js';
 
 @Module({
@@ -25,7 +26,7 @@ import { VisitsModule } from './visits/visits.module.js';
     PeopleModule,
     SitesModule,
     VisitsModule,
-    // SearchModule is added in step 15.
+    SearchModule,
   ],
 })
 export class AppModule {}

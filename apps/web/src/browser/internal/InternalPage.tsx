@@ -1,14 +1,16 @@
 'use client';
 
-import { internalParam, interpret } from '@sw/shared';
+import { internalParam, interpret, type Via } from '@sw/shared';
 import { HistoryPage, type SavedHistory } from './HistoryPage';
+import { SearchPage, type SavedSearch } from './SearchPage';
 import { NotFound } from './NotFound';
 
 type Props = {
   address: string;
   personId: string | null;
   onGo: (address: string) => void; // as if typed
-  onOpenFromHistory: (address: string) => void;
+  /** Opening a site from one of these pages; via says which (history, search). */
+  onOpen: (address: string, via: Via) => void;
   /** This entry's own saved state, if it has any. */
   saved: unknown;
   onSave: (state: unknown) => void;
@@ -17,7 +19,7 @@ type Props = {
 const START_POINTS = ['tidepool.zz', 'nightmarket.zz', 'starcharts.zz', 'trapdoor.zz'];
 
 /** The browser's own pages, all under about:. They live in back/forward like any site. */
-export function InternalPage({ address, personId, onGo, onOpenFromHistory, saved, onSave }: Props) {
+export function InternalPage({ address, personId, onGo, onOpen, saved, onSave }: Props) {
   if (interpret(address).kind === 'not-found') return <NotFound address={address} onGo={onGo} />;
   const page = address.split('?')[0];
 
@@ -46,16 +48,19 @@ export function InternalPage({ address, personId, onGo, onOpenFromHistory, saved
       return (
         <HistoryPage
           personId={personId}
-          onOpen={onOpenFromHistory}
+          onOpen={(a) => onOpen(a, 'history')}
           saved={saved as SavedHistory | undefined}
           onSave={onSave}
         />
       );
     case 'about:search':
       return (
-        <Placeholder
-          title="Search"
-          note={`Results for “${internalParam(address, 'q')}” arrive in step 15.`}
+        <SearchPage
+          q={internalParam(address, 'q')}
+          onOpen={(a) => onOpen(a, 'search')}
+          onPublish={() => onGo('about:publish')}
+          saved={saved as SavedSearch | undefined}
+          onSave={onSave}
         />
       );
     case 'about:publish':

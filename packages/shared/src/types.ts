@@ -100,3 +100,21 @@ export interface HistoryPageDto {
   items: HistoryItemDto[];
   nextBefore: string | null;
 }
+
+/** One result of GET /search */
+export interface SearchHitDto {
+  address: string;
+  title: string;
+  /** MongoDB text score: title words count ten times body words. */
+  score: number;
+  /** Plain text around the first match; the browser highlights the query words in it. */
+  snippet: string;
+}
+
+/** GET /search?q=&page= : best match first, 20 a page. */
+export interface SearchResultsDto {
+  q: string;
+  page: number;
+  hits: SearchHitDto[];
+  hasMore: boolean;
+}
